@@ -1,55 +1,81 @@
 # SpaceshipX
 
-SpaceshipX is a small assembly-based game developed using MASM and WinDbg.  
-In the game, the player controls a spaceship to shoot bullets and destroy incoming comets to protect Earth. Future updates will include new items, additional weapon types, and extra lives.
+SpaceshipX is a small 32-bit Windows console game written in x86 assembly with MASM (6.11) and the Irvine32 library, and debugged with WinDbg. The player controls a spaceship that shoots bullets to destroy incoming comets and protect Earth. All the code is in one source file, [`SpaceshipX.asm`](SpaceshipX.asm). The repo also includes the toolchain that builds it ([`windbg/`](windbg/)). Future updates will add new items, more weapon types, and extra lives (see [`TODO.md`](TODO.md)).
 
----
+## Gameplay
+
+![SpaceshipX_gameplay](https://github.com/user-attachments/assets/5f0d6083-4207-45a3-8915-a2183d5cfbad)
 
 ## Features
 
-- Control the spaceship using the keyboard: arrow keys (W, S, A, D) to move, and Space to shoot.
-- Shoot bullets to destroy incoming comets
-- Protect the Earth from destruction
-- Planned enhancements: multiple weapon types, collectibles, and advanced enemy patterns
+- Keyboard controls: `A` / `D` to move left/right, `Space` to shoot, `Esc` to quit (press `0` on the intro screen to start).
+- Shoot bullets to destroy incoming comets.
+- Protect the Earth: the game ends after the ship is hit 3 times.
+- Planned enhancements: multiple weapon types, collectibles, and advanced enemy patterns (tracked in [`TODO.md`](TODO.md)).
 
----
+## Quick start
 
-## Gameplay
-![SpaceshipX_gameplay](https://github.com/user-attachments/assets/5f0d6083-4207-45a3-8915-a2183d5cfbad)
+Requirements: Windows; MASM (`ML.EXE`); the Irvine32 library (`Irvine32.inc`, `Irvine32.lib`); WinDbg (optional, only needed for debugging). The Irvine32 library, MASM, the linker and WinDbg are all provided in the [`windbg/`](windbg/) folder.
 
----
+1. Clone the repository.
+2. Move `SpaceshipX.asm` into the `windbg` folder and open a console there.
+3. Edit the default path (`C:\WINdbgFolder\`) in `make.bat` (`INCLUDE`, `LIB`, `PATH`) so it points to that folder.
+4. Run `make.bat`. It assembles with `ML /c /coff /Zi` and links into `SpaceshipX.exe` with debug symbols. It is normal for it to report that some files were not found: it first deletes old build outputs.
+5. Run `SpaceshipX.exe`, or open it in `windbg.exe` to debug it.
 
-## Project Structure
+## Terminology
 
-```bash
+- **Ship / plane (`myplane`, `mylplane`, …)**: The player's ASCII-art sprite: a struct with the lines of art, an `XY` coord, and a color attribute for each line. There are separate sprite variants for moving left and right.
+- **Meteor (comet)**: An enemy object. Meteors are spawned by `SpawnMeteor`, moved by `MeteorFly`, and destroyed by `BulletHit`. A collision with the ship is checked in `MeteorHitPlane` and costs one life.
+- **Borders**: `TopBorder`, `BottomBorder`, `LeftBorder` and `RightBorder` are the constants that bound the playfield, defined at the top of `SpaceshipX.asm`. `PlaneWidth` is used for collision and drawing.
+- **Game loop**: `main` loops `Background → InputKey → BulletFly → SpawnMeteor → MeteorFly → BulletHit → MeteorHitPlane → Life → Explosion` until there have been 3 hits, then calls `Final`.
+
+## Repository Map
+
+```text
 SpaceshipX/
-├── windbg                  # Folder containing make.bat to compile and run the program
-├── SpaceshipX.asm          # Main MASM assembly source file
-└── README.md               # Project overview and usage instructions
+├── SpaceshipX.asm   # The entire game (data structs + procedures); single source of truth
+├── windbg/          # Bundled toolchain: ML.EXE, link.exe, Irvine32 libs/includes, windbg.exe, make.bat
+├── docs/
+│   └── README.md    # docs/ classification and placement rules
+├── AGENTS.md        # Root agent instructions and repo-wide invariants
+├── HANDOFF.md       # Latest stopping point for agent handoff
+├── TODO.md          # Unfinished and long-term tasks
+├── REVIEW.md        # Completed work awaiting human review
+└── README.md        # Project overview, usage instructions, and documentation ownership
 ```
 
----
+## Everyday workflow
 
-## Requirements
+1. Edit `SpaceshipX.asm`.
+2. Copy it into the toolchain folder and run `make.bat`. Fix any assembler or linker errors (the `ML.ERR` messages).
+3. Run `SpaceshipX.exe` and play-test the change: movement, shooting, meteor collisions, and the lives counter.
 
-- Windows OS
-- MASM (ml.exe)
-- Irvine32 library (Irvine32.inc, Irvine32.lib, Irvine32.dll)
-- WinDbg (optional, only needed for debugging)
+### Common commands
 
-The Irvine32 library and WinDbg are provided in the windbg folder.
+```bat
+make.bat            :: Assemble + link SpaceshipX.asm -> SpaceshipX.exe (run inside the toolchain folder)
+SpaceshipX.exe      :: Run the game in the console
+windbg.exe          :: Debug the built executable with symbols
+```
 
----
+There are no automated tests. Verification is a successful build plus a manual play-test.
 
-## Instructions
+## Documentation ownership
 
-1. Clone the repository
-2. Move the `SpaceshipX.asm` file into the `windbg` folder and navigate to it
-3. Edit the default filepath (C:\WINdbgFolder\) in `make.bat` to point to your WinDbg installation directory
-4. Run `make.bat` (it is normal if some files are not found)
-5. Run the `SpaceshipX.exe` file
+This is the only full map of which file owns what. Other files link here in one line instead of copying it. How `docs/` is organized is described in [`docs/README.md`](docs/README.md).
 
----
+- **Project and documentation entry points**
+  - `README.md`: Shared entry point (overview, quick start, terminology, repository map, everyday workflow, this map, credits).
+  - `docs/README.md`: `docs/` classification and placement rules.
+
+- **Agent guidance**
+  - `AGENTS.md`: What agents need to know, repo-wide invariants, and entry points.
+
+- **Work tracking**
+  - `HANDOFF.md`: Latest stopping point.
+  - `TODO.md`: Unfinished and long-term tasks.
+  - `REVIEW.md`: Completed work awaiting human review.
 
 ## Contributors
 
